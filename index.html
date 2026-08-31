@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Querência - Centro de Operações Portuárias</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif;margin:0}
+body{background:#0b1220;color:#fff;padding:14px;max-width:1300px;margin:auto}
+header,.card{background:#111c2e;border:1px solid #26344a;border-radius:14px;padding:16px;margin-bottom:14px}
+header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+h1{font-size:22px}
+h2{font-size:16px;color:#60a5fa;margin-bottom:12px}
+.sub,.small,label{color:#94a3b8;font-size:12px}
+label{display:block;font-weight:bold;margin-bottom:5px}
+input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#0a1322;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+button{border:0;border-radius:8px;padding:9px 12px;font-weight:bold;cursor:pointer;transition:.2s}
+button:hover{opacity:0.9}
+.blue{background:#2563eb;color:#fff}
+.green{background:#10b981;color:#06130f}
+.orange{background:#f59e0b;color:#000}
+.red{background:#ef4444;color:#fff}
+.purple{background:#8b5cf6;color:#fff}
+.gray{background:#475569;color:#fff}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:#111c2e;border:1px solid #26344a;border-radius:12px;padding:14px;text-align:center}
+.kpi b{display:block;font-size:24px;margin-top:5px}
+.machine,.ship{background:#0a1322;border:1px solid #26344a;border-radius:11px;padding:13px;margin:9px 0}
+.ships-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{padding:4px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.op{background:#064e3b;color:#6ee7b7}
+.pause{background:#78350f;color:#fde68a}
+.poraes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.porao{border:1px solid #334155;border-radius:9px;padding:10px;background:#111827}
+.porao.com-maquina{background:#064e3b;border-color:#10b981;color:#fff}
+.porao.sem-maquina{background:#7f1d1d;border-color:#ef4444;color:#fff}
+.porao.em-limpeza{background:#78350f;border-color:#f59e0b;color:#fff}
+.porao.finalizado{background:#4c1d95;border-color:#a78bfa;color:#fff}
+.fechado{opacity:.65}
+
+/* Estilo da Barra de Consumo de Combustível */
+.fuel-container{margin-top:8px;background:#1e293b;border-radius:6px;height:18px;width:100%;overflow:hidden;border:1px solid #334155;position:relative}
+.fuel-bar{height:100%;transition:width 0.5s ease, background-color 0.5s ease}
+.fuel-text{position:absolute;width:100%;text-align:center;top:1px;left:0;font-size:11px;font-weight:bold;color:#fff;text-shadow:1px 1px 2px #000}
+
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}.ships-grid{grid-template-columns:1fr}}
+@media print{
+  @page { size: portrait; margin: 10mm; }
+  body{background:#fff;color:#000;max-width:none;padding:0}
+  .card,.kpi,header,.machine,.ship{background:#fff;color:#000;border:1px solid #888;box-shadow:none}
+  button{display:none!important}
+  .sub,.small,label{color:#333}
+  .ships-grid{display:block!important}
+  .ship{page-break-inside:avoid;margin-bottom:15px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🚜 QUERÊNCIA PORTUÁRIA</h1>
+    <div class="sub">CENTRO DE OPERAÇÕES • ATÉ 9 NAVIOS SIMULTÂNEOS</div>
+  </div>
+  <div class="actions">
+    <button class="purple" onclick="pdf()">📄 Gerar / Salvar PDF</button>
+    <button class="green" onclick="enviar()">📤 Enviar Relatório Vertical</button>
+  </div>
+</header>  
+
+<section class="card">
+  <h2>🚢 Cadastro de Navio (Até 9 Ativos)</h2>
+  <div class="grid">
+    <div><label>Nome do navio</label><input id="navioNome" placeholder="Ex: MV QUERENCIA"></div>
+    <div><label>Produto</label><input id="navioProduto" placeholder="Ex: SOJA, ADUBO, MILHO"></div>
+    <div><label>Berço</label><input id="navioBerco" placeholder="Ex: Berço 101"></div>
+    <div><label>Total de porões</label><input id="navioPoroes" type="number" value="5" min="1" max="10"></div>
+  </div>
+  <button class="green" style="margin-top:10px;width:100%" onclick="addNavio()">Cadastrar navio</button>
+</section>  
+
+<section class="card">
+  <h2>🚜 Cadastro e Gerenciamento de Máquinas</h2>
+  <div class="grid">
+    <div><label>Máquina (Ex: EH-01, PC-02)</label><input id="maqNome" placeholder="Ex: EH-01 ou PC-02"></div>
+    <div><label>Capacidade do Tanque (L)</label><input id="maqTanque" type="number" placeholder="200"></div>
+    <div><label>Consumo (L/h)</label><input id="maqTaxa" type="number" value="10"></div>
+  </div>
+  <button class="green" style="margin-top:10px;width:100%" onclick="addMaq()">Salvar nova máquina</button>
+  
+  <div style="margin-top:15px;">
+    <label>Máquinas Cadastradas no Aplicativo:</label>
+    <div id="maqLista" class="grid" style="margin-top:8px;"></div>
+  </div>
+</section>  
+
+<section class="card">
+  <h2>⚡ Alocação de Operação (Com Data/Hora de Entrada)</h2>
+  <div class="grid">
+    <div><label>Máquina</label><select id="selMaq"></select></div>
+    <div><label>Navio</label><select id="selNav" onchange="poroes()"></select></div>
+    <div><label>Porão</label><select id="selPor"></select></div>
+    <div><label>Operador</label><input id="operador" placeholder="Nome do operador"></div>
+    <div style="grid-column: span 2;">
+      <label>Data e Hora de Entrada da Máquina</label>
+      <input id="dataHoraEntrada" type="datetime-local">
+    </div>
+    <div style="grid-column: 1 / -1;">
+      <label>Obs. de Entrada da Máquina</label>
+      <input id="obsEntrada" placeholder="Ex: Horímetro inicial, estado da máquina, ok para operação">
+    </div>
+  </div>
+  <button class="blue" style="margin-top:10px;width:100%" onclick="iniciar()">▶ Iniciar Operação</button>
+</section>  
+
+<div class="kpis">
+  <div class="kpi">Operando<b id="ko">0</b></div>
+  <div class="kpi">Paradas<b id="kp">0</b></div>
+  <div class="kpi">Consumo Est.<b id="kd">0 L</b></div>
+  <div class="kpi">Navios Ativos<b id="kn">0 / 9</b></div>
+</div>  
+
+<section class="card">
+  <h2>🎛️ Centro de Operações Ativas</h2>
+  <div class="small">Pausas automáticas: 01:15–01:40 • 07:15–07:40 • 13:15–13:40 • 19:15–19:40</div>
+  <div id="ops"></div>
+</section>  
+
+<section class="card">
+  <h2>🚢 Status dos Navios e Porões (Painel Operacional)</h2>
+  <div id="ships" class="ships-grid"></div>
+</section>  
+
+<section class="card">
+  <h2>🛠️ Histórico de Manutenção de Máquinas</h2>
+  <div class="grid">
+    <div><label>Máquina em Manutenção</label><input id="mn" placeholder="Ex: EH-01"></div>
+    <div><label>Motivo da Manutenção / Defeito</label><input id="mm" placeholder="Ex: Vazamento hidráulico"></div>
+  </div>
+  <button class="orange" style="margin-top:10px" onclick="manut()">Registrar manutenção manual</button>
+  <div id="ml"></div>
+</section>  
+
+<section class="card">
+  <h2>📜 Histórico de Operações Encerradas</h2>
+  <div id="hist"></div>
+</section>  
+
+<script>  
+let d = JSON.parse(localStorage.qdata || 'null') || {
+  navios: [], maquinas: [], ops: [], hist: [], manut: []
+};
+
+const save = () => localStorage.qdata = JSON.stringify(d);
+const id = () => Date.now() + Math.random();
+const e = s => String(s ?? '').replace(/[&<>"']/g, x => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[x]));  
+
+function resetDataHoraInput(){
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById('dataHoraEntrada').value = now.toISOString().slice(0,16);
+}
+
+function addNavio(){
+  if(d.navios.length >= 9){
+    return alert('Limite máximo de 9 navios simultâneos atingido! Finalize um navio antes de cadastrar outro.');
+  }
+  let n = navioNome.value.trim().toUpperCase(),
+      prod = navioProduto.value.trim().toUpperCase(),
+      b = navioBerco.value.trim(),
+      p = +navioPoroes.value;
+  if(!n || !b || !p) return alert('Preencha os dados do navio.');
+  d.navios.push({ id: id(), nome: n, produto: prod || 'CARGA GERAL', berco: b, poroes: p, fechados: [], finalizados: [] });
+  save(); navioNome.value = ''; navioProduto.value = ''; navioBerco.value = ''; render();
+}  
+
+function addMaq(){
+  let n = maqNome.value.trim().toUpperCase(),
+      t = +maqTanque.value || (/JCB/.test(n) ? 340 : /CASE|W20/.test(n) ? 220 : 200),
+      r = +maqTaxa.value || 10;
+  if(!n) return alert('Informe o nome da máquina.');
+  
+  if(d.maquinas.some(m => m.nome === n)){
+    return alert('Já existe uma máquina cadastrada com esse nome.');
+  }
+
+  d.maquinas.push({ id: id(), nome: n, tanque: t, taxa: r });
+  save(); maqNome.value = ''; maqTanque.value = ''; render();
+}  
+
+function delMaqCadastrada(mid){
+  let m = d.maquinas.find(x => x.id === mid);
+  if(!m) return;
+  
+  // Impede excluir se estiver operando
+  if(d.ops.some(o => o.mid === mid)){
+    return alert(`A máquina ${m.nome} está em operação ativa no momento. Encerre a operação para excluí-la do cadastro.`);
+  }
+
+  if(confirm(`Tem certeza que deseja apagar a máquina ${m.nome} do cadastro?`)){
+    d.maquinas = d.maquinas.filter(x => x.id !== mid);
+    save(); render();
+  }
+}
+
+function poroes(){
+  let n = d.navios.find(x => x.id == +selNav.value);
+  selPor.innerHTML = n ? [...Array(n.poroes)].map((_, i) => '<option value="' + (i + 1) + '">Porão ' + (i + 1) + '</option>').join('') : '<option>Sem porão</option>';
+}  
+
+function iniciar(){
+  let m = d.maquinas.find(x => x.id == +selMaq.value),
+      n = d.navios.find(x => x.id == +selNav.value),
+      p = +selPor.value,
+      o = operador.value.trim(),
+      dtEntradaVal = dataHoraEntrada.value,
+      obsE = obsEntrada.value.trim();
+      
+  if(!m || !n || !p || !o || !dtEntradaVal) return alert('Preencha máquina, navio, porão, operador e data/hora de entrada.');
+  
+  let opExistente = d.ops.find(x => x.mid == m.id);
+  if(opExistente){
+    return alert(`⚠️ ATENÇÃO: A máquina ${m.nome} JÁ ESTÁ EM OPERAÇÃO!\n\n• Navio: ${opExistente.navio}\n• Berço: ${opExistente.berco}\n• Porão: ${opExistente.porao}\n• Operador: ${opExistente.operador}\n\nEncerre a operação anterior para alocá-la novamente.`);
+  }
+
+  if(n.fechados.includes(p)) return alert('Porão está fechado.');
+  
+  let entradaTimestamp = new Date(dtEntradaVal).getTime();
+  if(isNaN(entradaTimestamp)){
+    entradaTimestamp = Date.now();
+  }
+
+  if(n.finalizados && n.finalizados.includes(p)){
+    n.finalizados = n.finalizados.filter(x => x !== p);
+  }
+
+  d.ops.push({
+    id: id(), mid: m.id, maquina: m.nome, tanque: m.tanque, taxa: m.taxa,
+    nid: n.id, navio: n.nome, produto: n.produto, berco: n.berco, porao: p,
+    operador: o, obsEntrada: obsE || 'Sem observações', obsSaida: '',
+    status: 'OPERANDO', seg: 0, last: entradaTimestamp, inicioTimestamp: entradaTimestamp, motivo: ''
+  });
+  
+  operador.value = ''; obsEntrada.value = ''; resetDataHoraInput(); save(); render();
+}  
+
+function tempo(o){ 
+  let inicio = o.inicioTimestamp || o.last || Date.now();
+  if(o.status === 'OPERANDO'){
+    return (o.seg || 0) + Math.max(0, (Date.now() - o.last) / 1000);
+  } else {
+    return (o.seg || 0);
+  }
+}
+
+function cons(o){ return tempo(o) / 3600 * o.taxa; }  
+
+function pausa(i){
+  let o = d.ops.find(x => x.id === i);
+  o.seg = tempo(o); o.last = Date.now();
+  o.status = o.status === 'OPERANDO' ? 'PAUSADA' : 'OPERANDO';
+  o.motivo = o.status === 'PAUSADA' ? 'PAUSA MANUAL' : '';
+  save(); render();
+}  
+
+function trocaOperador(i){
+  let o = d.ops.find(x => x.id === i), n = prompt('Novo operador:', o.operador);
+  if(n?.trim()){ o.operador = n.trim(); save(); render(); }
+}  
+
+function trocarManutencao(i){
+  let o = d.ops.find(x => x.id === i);
+  let motivoDefeito = prompt(`Descreva o problema/defeito da máquina ${o.maquina}:`);
+  if(!motivoDefeito?.trim()) return alert('Motivo da manutenção é obrigatório.');
+
+  d.manut.unshift({
+    id: id(),
+    n: o.maquina,
+    m: `DEFETADA NO PORÃO ${o.porao} (${o.navio}): ${motivoDefeito.trim()}`,
+    data: new Date().toLocaleString('pt-BR')
+  });
+
+  o.seg = tempo(o);
+  o.status = 'ENCERRADA (MANUTENÇÃO)';
+  o.obsSaida = `SAÍDA P/ MANUTENÇÃO: ${motivoDefeito.trim()}`;
+  d.hist.unshift(o);
+
+  let maqDisponiveis = d.maquinas.filter(m => !d.ops.some(op => op.mid === m.id) && m.id !== o.mid);
+  if(maqDisponiveis.length === 0){
+    alert(`Máquina ${o.maquina} enviada para manutenção! Nenhuma máquina disponível para substituição imediata.`);
+    d.ops = d.ops.filter(x => x.id !== i);
+    save(); render();
+    return;
+  }
+
+  let listaOpcoes = maqDisponiveis.map((m, idx) => `${idx + 1}. ${m.nome}`).join('\n');
+  let escolha = prompt(`Escolha a máquina substituta:\n${listaOpcoes}\nDigite o número:`);
+  let idxEscolha = parseInt(escolha) - 1;
+
+  if(!isNaN(idxEscolha) && maqDisponiveis[idxEscolha]){
+    let novaM = maqDisponiveis[idxEscolha];
+    let obsE = prompt(`Obs. de Entrada da máquina ${novaM.nome}:`, `Substituiu ${o.maquina} por defeito`);
+    
+    d.ops = d.ops.filter(x => x.id !== i);
+    d.ops.push({
+      id: id(), mid: novaM.id, maquina: novaM.nome, tanque: novaM.tanque, taxa: novaM.taxa,
+      nid: o.nid, navio: o.navio, produto: o.produto, berco: o.berco, porao: o.porao,
+      operador: o.operador, obsEntrada: obsE?.trim() || 'Substituição por manutenção', obsSaida: '',
+      status: 'OPERANDO', seg: 0, last: Date.now(), inicioTimestamp: Date.now(), motivo: ''
+    });
+    alert(`Máquina ${o.maquina} enviada para manutenção. ${novaM.nome} assumiu o Porão ${o.porao}.`);
+  } else {
+    alert(`Máquina ${o.maquina} enviada para manutenção. Nenhuma substituta selecionada.`);
+    d.ops = d.ops.filter(x => x.id !== i);
+  }
+
+  save(); render();
+}
+
+function trocarLimpeza(i){
+  let o = d.ops.find(x => x.id === i);
+  let obsSaidaAntiga = prompt(`Obs. de Saída da máquina ${o.maquina} (Saída para entrar limpeza):`);
+  if(obsSaidaAntiga === null) return;
+
+  o.seg = tempo(o);
+  o.status = 'ENCERRADA (ENTRADA DE LIMPEZA)';
+  o.obsSaida = obsSaidaAntiga.trim() || 'Encerrada para início da limpeza do porão';
+  d.hist.unshift(o);
+
+  let maqDisponiveis = d.maquinas.filter(m => !d.ops.some(op => op.mid === m.id) && m.id !== o.mid);
+  if(maqDisponiveis.length === 0){
+    alert(`Operação da ${o.maquina} encerrada e registrada. Nenhuma máquina de limpeza disponível.`);
+    d.ops = d.ops.filter(x => x.id !== i);
+    save(); render();
+    return;
+  }
+
+  let listaOpcoes = maqDisponiveis.map((m, idx) => `${idx + 1}. ${m.nome}`).join('\n');
+  let escolha = prompt(`Escolha a máquina de LIMPEZA (Ex: PC):\n${listaOpcoes}\nDigite o número:`);
+  let idxEscolha = parseInt(escolha) - 1;
+
+  if(!isNaN(idxEscolha) && maqDisponiveis[idxEscolha]){
+    let novaM = maqDisponiveis[idxEscolha];
+    let obsE = prompt(`Obs. de Entrada da máquina de limpeza ${novaM.nome}:`, 'Entrou para limpeza do porão');
+    let opNome = prompt('Nome do Operador da máquina de limpeza:', o.operador);
+
+    d.ops = d.ops.filter(x => x.id !== i);
+    d.ops.push({
+      id: id(), mid: novaM.id, maquina: novaM.nome, tanque: novaM.tanque, taxa: novaM.taxa,
+      nid: o.nid, navio: o.navio, produto: o.produto, berco: o.berco, porao: o.porao,
+      operador: opNome?.trim() || o.operador, obsEntrada: obsE?.trim() || 'Início da limpeza', obsSaida: '',
+      status: 'OPERANDO', seg: 0, last: Date.now(), inicioTimestamp: Date.now(), motivo: 'LIMPEZA'
+    });
+    alert(`Fase de Limpeza iniciada no Porão ${o.porao} com a máquina ${novaM.nome}.`);
+  } else {
+    alert(`Máquina ${o.maquina} encerrada com sucesso.`);
+    d.ops = d.ops.filter(x => x.id !== i);
+  }
+
+  save(); render();
+}
+
+function enc(i){
+  let o = d.ops.find(x => x.id === i);
+  if(!confirm(`Encerrar operação da máquina ${o.maquina}?`)) return;
+  
+  let obsS = prompt('Obs. de Saída da Máquina:', o.obsSaida || '');
+  o.obsSaida = obsS?.trim() || 'Sem observações de saída';
+  o.seg = tempo(o);
+  o.status = 'ENCERRADA';
+  
+  let ehPC = /PC/.test(o.maquina) || o.motivo === 'LIMPEZA';
+  if(ehPC){
+    let finalizar = confirm(`A máquina de limpeza ${o.maquina} foi retirada. Deseja marcar o Porão ${o.porao} como FINALIZADO?`);
+    if(finalizar){
+      let nav = d.navios.find(n => n.id === o.nid);
+      if(nav){
+        if(!nav.finalizados) nav.finalizados = [];
+        if(!nav.finalizados.includes(o.porao)) nav.finalizados.push(o.porao);
+      }
+    }
+  }
+
+  d.hist.unshift(o);
+  d.ops = d.ops.filter(x => x.id !== i);
+  save(); render();
+}  
+
+function fecha(nid, p){
+  let n = d.navios.find(x => x.id === nid);
+  if(!n.fechados.includes(p)) n.fechados.push(p);
+  d.ops.filter(o => o.nid === nid && o.porao === p).forEach(o => {
+    o.seg = tempo(o); o.last = Date.now(); o.status = 'PAUSADA'; o.motivo = 'PORÃO FECHADO';
+  });
+  save(); render();
+}  
+
+function abre(nid, p){
+  let n = d.navios.find(x => x.id === nid);
+  n.fechados = n.fechados.filter(x => x !== p);
+  d.ops.filter(o => o.nid === nid && o.porao === p && o.motivo === 'PORÃO FECHADO').forEach(o => {
+    o.status = 'OPERANDO'; o.last = Date.now(); o.motivo = '';
+  });
+  save(); render();
+}  
+
+function toggleFinalizadoPorao(nid, p){
+  let n = d.navios.find(x => x.id === nid);
+  if(!n.finalizados) n.finalizados = [];
+  if(n.finalizados.includes(p)){
+    n.finalizados = n.finalizados.filter(x => x !== p);
+  } else {
+    n.finalizados.push(p);
+  }
+  save(); render();
+}
+
+function fimNavio(nid){
+  if(!confirm('Finalizar este navio completamente?')) return;
+  d.ops.filter(o => o.nid === nid).forEach(o => {
+    o.seg = tempo(o); o.status = 'ENCERRADA'; d.hist.unshift(o);
+  });
+  d.ops = d.ops.filter(o => o.nid !== nid);
+  d.navios = d.navios.filter(n => n.id !== nid);
+  save(); render(); alert('Navio finalizado e removido dos ativos.');
+}  
+
+function delh(i){ if(confirm('Excluir do histórico?')){ d.hist = d.hist.filter(x => x.id !== i); save(); render(); } }  
+function manut(){
+  let n = mn.value.trim(), m = mm.value.trim();
+  if(!n || !m) return alert('Preencha os dados.');
+  d.manut.unshift({ id: id(), n, m, data: new Date().toLocaleString('pt-BR') });
+  mn.value = ''; mm.value = ''; save(); render();
+}  
+function delm(i){ d.manut = d.manut.filter(x => x.id !== i); save(); render(); }  
+
+function formatDataHora(ts){
+  if(!ts) return 'N/I';
+  return new Date(ts).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function render(){  
+  selMaq.innerHTML = d.maquinas.length ? d.maquinas.map(m => '<option value="' + m.id + '">' + e(m.nome) + ' • ' + m.tanque + 'L</option>').join('') : '<option>Cadastre máquina</option>';  
+  selNav.innerHTML = d.navios.length ? d.navios.map(n => '<option value="' + n.id + '">' + e(n.nome) + ' (' + e(n.produto) + ') • Berço ' + e(n.berco) + '</option>').join('') : '<option>Cadastre navio</option>';
+  poroes();  
+
+  // Render da Lista de Máquinas Cadastradas (Com botão de exclusão)
+  let maqListaElem = document.getElementById('maqLista');
+  if(maqListaElem){
+    maqListaElem.innerHTML = d.maquinas.length ? d.maquinas.map(m => `
+      <div style="background:#0a1322;border:1px solid #334155;border-radius:8px;padding:8px;display:flex;justify-content:space-between;align-items:center;">
+        <span class="small"><b>${e(m.nome)}</b> (${m.tanque}L • ${m.taxa}L/h)</span>
+        <button class="red" style="padding:4px 8px;font-size:11px;" onclick="delMaqCadastrada(${m.id})">🗑️ Excluir</button>
+      </div>`).join('') : '<div class="small">Nenhuma máquina cadastrada.</div>';
+  }
+
+  ko.textContent = d.ops.filter(o => o.status === 'OPERANDO').length;
+  kp.textContent = d.ops.filter(o => o.status === 'PAUSADA').length;
+  kd.textContent = d.ops.reduce((a, o) => a + cons(o), 0).toFixed(1) + ' L';
+  kn.textContent = `${d.navios.length} / 9`;  
+
+  ops.innerHTML = d.ops.length ? d.ops.map(o => {
+  let c = cons(o);
+    let capTanque = o.tanque || 200;
+    let restante = Math.max(0, capTanque - c);
+    let percCombustivel = Math.max(0, Math.min(100, (restante / capTanque) * 100));
+
+    // Define cor da barra
+    let corBarra = '#10b981'; // Verde
+    if(percCombustivel < 20) corBarra = '#ef4444'; // Vermelho
+    else if(percCombustivel < 50) corBarra = '#f59e0b'; // Amarelo/Laranja
+
+    return `
+    <div class="machine">
+      <div class="row">
+        <b>🚜 ${e(o.maquina)}</b>
+        <span class="badge ${o.status === 'OPERANDO' ? 'op' : 'pause'}">${o.status}</span>
+      </div>
+      <div class="small" style="margin-top:6px;">
+        🚢 <b>Navio:</b> ${e(o.navio)} (${e(o.produto)}) • <b>Berço:</b> ${e(o.berco)} • <b>Porão:</b> ${o.porao}<br>
+        👷 <b>Operador:</b> ${e(o.operador)} • 🕒 <b>Entrada:</b> ${formatDataHora(o.inicioTimestamp)}<br>
+        ⛽ <b>Consumo Est.:</b> ${c.toFixed(1)} L de ${capTanque} L (${o.taxa} L/h)
+      </div>
+
+      <!-- Barra Visual de Combustível -->
+      <div class="fuel-container" title="Nível estimado do combustível">
+        <div class="fuel-bar" style="width: ${percCombustivel.toFixed(1)}%; background-color: ${corBarra};"></div>
+        <div class="fuel-text">Nível do Tanque: ${percCombustivel.toFixed(1)}% (${restante.toFixed(1)} L Restantes)</div>
+      </div>
+
+      <div class="actions" style="margin-top:10px;">
+        <button class="orange" onclick="pausa(${o.id})">${o.status === 'OPERANDO' ? '⏸ Pausar' : '▶ Retomar'}</button>
+        <button class="blue" onclick="trocaOperador(${o.id})">👷 Trocar operador</button>
+        <button class="purple" onclick="trocarManutencao(${o.id})">🛠️ Trocar p/ Manutenção</button>
+        <button class="orange" onclick="trocarLimpeza(${o.id})">🧹 Trocar p/ Limpeza</button>
+        <button class="red" onclick="enc(${o.id})">⏹ Encerrar</button>
+      </div>
+    </div>`;
+  }).join('') : 'Nenhuma máquina operando no momento.';  
+
+  ships.innerHTML = d.navios.length ? d.navios.map(n => `
+    <div class="ship">
+      <div class="row">
+        <b>🚢 ${e(n.nome)}</b>
+        <button class="red" onclick="fimNavio(${n.id})">🏁 Finalizar navio</button>
+      </div>
+      <div class="small" style="margin-top:2px;"><b>Produto:</b> ${e(n.produto)} • <b>Berço:</b> ${e(n.berco)} • <b>Porões:</b> ${n.poroes}</div>
+      <div class="poraes">
+        ${[...Array(n.poroes)].map((_, i) => {
+          let p = i + 1;
+          let f = n.fechados.includes(p);
+          let isFinalizado = n.finalizados && n.finalizados.includes(p);
+          let opsPorao = d.ops.filter(o => o.nid === n.id && o.porao === p && o.status === 'OPERANDO');
+          let temLimpeza = opsPorao.some(o => o.motivo === 'LIMPEZA' || /PC/.test(o.maquina));
+          
+          let classeCor = 'sem-maquina';
+          let textoStatus = '🔴 SEM MÁQUINA';
+
+          if (isFinalizado) {
+            classeCor = 'finalizado';
+            textoStatus = '🏁 FINALIZADO';
+          } else if (temLimpeza) {
+            classeCor = 'em-limpeza';
+            textoStatus = '🧹 EM LIMPEZA';
+          } else if (opsPorao.length > 0) {
+            classeCor = 'com-maquina';
+            textoStatus = '🟢 OPERANDO';
+          }
+
+          return `
+            <div class="porao ${classeCor} ${f ? 'fechado' : ''}">
+              <b>Porão ${p}</b>
+              <div class="small" style="margin:4px 0;">${f ? '🌧️ FECHADO' : textoStatus}</div>
+              <div class="small">${opsPorao.length} máq. ativas</div>
+              <div class="actions" style="margin-top:6px;">
+                ${f ? `<button class="green" onclick="abre(${n.id},${p})">↩ Abrir</button>` : `<button class="orange" onclick="fecha(${n.id},${p})">🌧️ Fechar</button>`}
+                <button class="gray" onclick="toggleFinalizadoPorao(${n.id},${p})">${isFinalizado ? '↩ Reabrir' : '🏁 Finalizar'}</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`).join('') : 'Nenhum navio ativo.';  
+
+  ml.innerHTML = d.manut.map(x => `
+    <div class="machine">
+      <b>🛠️ ${e(x.n)}</b>
+      <div class="small">${e(x.m)} • ${x.data}</div>
+      <button class="red" style="margin-top:5px" onclick="delm(${x.id})">Excluir registro</button>
+    </div>`).join('') || 'Nenhuma máquina em manutenção.';  
+
+  hist.innerHTML = d.hist.map(o => `
+    <div class="machine">
+      <b>🚜 ${e(o.maquina)}</b> • ${e(o.navio)} (${e(o.produto)}) • Porão ${o.porao}
+      <div class="small">
+        Status: <b>${o.status}</b> • Operador: ${e(o.operador)}<br>
+        Entrada: ${formatDataHora(o.inicioTimestamp)} • Consumo Est.: ${cons(o).toFixed(1)} L<br>
+        <b>Obs. Entrada:</b> ${e(o.obsEntrada)}<br>
+        <b>Obs. Saída:</b> ${e(o.obsSaida)}
+      </div>
+      <button class="red" style="margin-top:5px" onclick="delh(${o.id})">🗑️ Excluir</button>
+    </div>`).join('') || 'Nenhum histórico encerrado.';  
+}  
+
+function pdf(){ window.print(); }  
+
+// RELATÓRIO TOTALMENTE VERTICAL
+async function enviar(){
+  let t = '========================================\n';
+  t += '   RELATÓRIO QUERÊNCIA PORTUÁRIA   \n';
+  t += '========================================\n';
+  t += 'DATA/HORA: ' + new Date().toLocaleString('pt-BR') + '\n';
+  t += 'NAVIOS ATIVOS: ' + d.navios.length + ' / 9\n';
+  t += '========================================\n\n';
+
+  if(d.navios.length === 0){
+    t += 'Nenhum navio em operação no momento.\n\n';
+  }
+
+  d.navios.forEach((n, index) => {
+    t += `----------------------------------------\n`;
+    t += `🚢 NAVIO ${index + 1}: ${n.nome}\n`;
+    t += `PRODUTO: ${n.produto || 'N/I'}\n`;
+    t += `BERÇO: ${n.berco}\n`;
+    t += `PORÕES TOTAL: ${n.poroes}\n`;
+    t += `----------------------------------------\n`;
+
+    for(let p = 1; p <= n.poroes; p++){
+      let opsPorao = d.ops.filter(o => o.nid === n.id && o.porao === p && o.status === 'OPERANDO');
+      let isFinaliz = n.finalizados && n.finalizados.includes(p);
+      let isFech = n.fechados.includes(p);
+      let temLimpeza = opsPorao.some(o => o.motivo === 'LIMPEZA' || /PC/.test(o.maquina));
+
+      let stStr = isFinaliz ? '🏁 FINALIZADO' : (temLimpeza ? '🧹 EM LIMPEZA' : (opsPorao.length > 0 ? '🟢 OPERANDO' : '🔴 SEM MÁQUINA'));
+      if(isFech) stStr += ' (🌧️ PORÃO FECHADO)';
+
+      t += `📍 PORÃO ${p}: ${stStr}\n`;
+
+      if(opsPorao.length > 0){
+        opsPorao.forEach(o => {
+          let c = cons(o);
+          let capTanque = o.tanque || 200;
+          let restante = Math.max(0, capTanque - c);
+          let perc = Math.max(0, Math.min(100, (restante / capTanque) * 100));
+
+          t += `   │\n`;
+          t += `   ├─ 🚜 Máquina: ${o.maquina}\n`;
+          t += `   ├─ 👷 Operador: ${o.operador}\n`;
+          t += `   ├─ 🕒 Entrada: ${formatDataHora(o.inicioTimestamp)}\n`;
+          t += `   ├─ ⛽ Nível Tanque: ${perc.toFixed(0)}% (${restante.toFixed(1)}L Restantes)\n`;
+          t += `   └─ 📝 Obs: ${o.obsEntrada}\n`;
+        });
+      }
+    }
+    t += `\n`;
+  });
+
+  if(d.manut.length > 0){
+    t += `========================================\n`;
+    t += `🛠️ MÁQUINAS EM MANUTENÇÃO:\n`;
+    d.manut.forEach(m => {
+      t += `• ${m.n}: ${m.m} (${m.data})\n`;
+    });
+    t += `\n`;
+  }
+
+  t += `========================================\n`;
+
+  if(navigator.share){
+    try{ await navigator.share({ title: 'Relatório Querência', text: t }); } catch(e){}
+  } else {
+    navigator.clipboard?.writeText(t);
+    alert('Relatório vertical copiado com sucesso para a área de transferência!');
+  }
+}  
+
+const PAUSAS_AUTO = [
+  [75, 100, 'PAUSA AUTOMÁTICA 01:15–01:40'],
+  [435, 460, 'PAUSA AUTOMÁTICA 07:15–07:40'],
+  [795, 820, 'PAUSA AUTOMÁTICA 13:15–13:40'],
+  [1155, 1180, 'PAUSA AUTOMÁTICA 19:15–19:40']
+];  
+
+function verificarPausaAutomatica(){  
+  const agora = new Date(), min = agora.getHours() * 60 + agora.getMinutes();  
+  const janela = PAUSAS_AUTO.find(p => min >= p[0] && min < p[1]); let mudou = false;  
+  if(janela){  
+    d.ops.forEach(o => { if(o.status === 'OPERANDO'){ o.seg = tempo(o); o.last = Date.now(); o.status = 'PAUSADA'; o.motivo = janela[2]; mudou = true; } });  
+  } else {  
+    d.ops.forEach(o => { if(o.status === 'PAUSADA' && String(o.motivo || '').startsWith('PAUSA AUTOMÁTICA')){ o.status = 'OPERANDO'; o.last = Date.now(); o.motivo = ''; mudou = true; } });  
+  }  
+  if(mudou){ save(); render(); }  
+}  
+
+resetDataHoraInput();
+render();
+verificarPausaAutomatica();
+setInterval(() => { verificarPausaAutomatica(); if(d.ops.some(o => o.status === 'OPERANDO')) render(); }, 30000);  
+</script>
+</body>
+</html>
+javascript:localStorage.clear();location.reload();
